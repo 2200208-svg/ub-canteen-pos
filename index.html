@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UB Canteen POS - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="centered-body">
+  <div class="card login-card">
+    <h2>UB Canteen POS</h2>
+    <p class="subtitle">University of Batangas Canteen System</p>
+    
+    <label for="roleSelect">Select Role</label>
+    <select id="roleSelect">
+      <option value="counter">Counter Staff</option>
+      <option value="cashier">Cashier</option>
+      <option value="manager">Manager</option>
+    </select>
+
+    <label for="pinInput">Staff PIN (Demo: 1234)</label>
+    <input type="password" id="pinInput" placeholder="Enter PIN" value="1234">
+
+    <button onclick="login()">Sign In</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
