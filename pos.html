@@ -3,96 +3,174 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UB Canteen POS & Inventory</title>
+  <title>UB Canteen POS & Inventory System</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar no-print">
     <div>
-      <strong>UB Canteen POS</strong> | <span id="activeRoleDisplay">Role</span>
+      <strong>UB Canteen POS</strong> | <span id="activeRoleDisplay">STAFF</span>
     </div>
     <nav class="tabs">
-      <button onclick="switchTab('counterTab')">1. Counter Order</button>
-      <button onclick="switchTab('cashierTab')">2. Cashier</button>
-      <button onclick="switchTab('inventoryTab')">3. Inventory & Report</button>
-      <button class="btn-danger" onclick="logout()">Logout</button>
+      <button class="btn-danger" onclick="logout()">Logout / Switch Role</button>
     </nav>
   </header>
 
-  <!-- TAB 1: COUNTER STAFF SCREEN -->
-  <main id="counterTab" class="tab-content active">
-    <div class="grid-2">
-      <section class="card">
-        <h3>Available Food Items</h3>
-        <div id="menuGrid" class="menu-grid"></div>
-      </section>
+  <main>
+    <!-- Global Stock Availability Alert Banner (Flows 8 & 17) -->
+    <div id="globalStockAlerts" class="no-print"></div>
 
-      <section class="card" id="printableSlip">
-        <h3>Customer Order Slip</h3>
-        <p class="slip-meta">Order #<span id="slipOrderNum">101</span> | UB Canteen</p>
-        <ul id="currentOrderList" class="item-list"></ul>
-        <hr>
-        <p class="total-row">Total: ₱<span id="counterTotal">0.00</span></p>
-        <div class="no-print btn-group">
-          <button onclick="sendToCashier()">Send to Cashier & Print Slip</button>
-          <button class="btn-secondary" onclick="clearCurrentOrder()">Clear</button>
+    <!-- =========================================================
+         ROLE 1: CANTEEN STAFF - COUNTER & KITCHEN (Flows 1,3,5,6,7,8)
+         ========================================================= -->
+    <section id="counterTab" class="tab-content">
+      <div class="grid-2">
+        <!-- Menu Selection (Flow 1 & 5) -->
+        <div class="card">
+          <div class="section-header">
+            <h3>Menu Selection (Order Entry)</h3>
+            <span class="tag">Next Slip: #<span id="nextOrderPreview">101</span></span>
+          </div>
+          <div id="menuGrid" class="menu-grid"></div>
         </div>
-      </section>
-    </div>
-  </main>
 
-  <!-- TAB 2: CASHIER SCREEN -->
-  <main id="cashierTab" class="tab-content">
-    <div class="grid-2">
-      <section class="card">
-        <h3>Pending Orders (Edit / Cancel Before Payment)</h3>
-        <div id="pendingOrdersList"></div>
-      </section>
-
-      <section class="card">
-        <h3>Cashier Checkout</h3>
-        <div id="selectedCheckoutDetails">
-          <p>Select a pending order to process payment.</p>
+        <!-- Customer Order Slip (Flow 3) -->
+        <div class="card" id="orderSlipArea">
+          <h3>Customer Order Slip</h3>
+          <p class="slip-meta">Order #<strong id="slipOrderNum">101</strong> | UB Canteen Counter</p>
+          <p class="slip-hint">Present this slip number to the Cashier for payment.</p>
+          <ul id="currentOrderList" class="item-list"></ul>
+          <hr>
+          <p class="total-row">Total Amount: ₱<span id="counterTotal">0.00</span></p>
+          <div class="no-print btn-group">
+            <button onclick="submitOrder()">Send to Cashier & Kitchen</button>
+            <button class="btn-secondary" onclick="clearCurrentOrder()">Clear</button>
+          </div>
         </div>
-        <div id="paymentControls" style="display:none;">
-          <p class="total-row">Amount Due: ₱<span id="checkoutTotal">0.00</span></p>
-          <label for="cashReceived">Cash Tendered (₱)</label>
-          <input type="number" id="cashReceived" oninput="calculateChange()" placeholder="0.00">
-          <p class="change-row">Exact Change: ₱<span id="changeAmount">0.00</span></p>
-          <button onclick="completePayment()">Confirm Payment & Deduct Stock</button>
+      </div>
+
+      <!-- Kitchen Order Ticket & Fulfillment Status (Flows 6 & 7) -->
+      <div class="card mt-1 no-print">
+        <h3>Kitchen Order Tickets (KOT) & Fulfillment Status</h3>
+        <p class="subtitle">Track food preparation status for active customer orders.</p>
+        <div id="kitchenTicketsGrid" class="kot-grid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ROLE 2: CANTEEN STAFF - CASHIER (Flows 2,4,9,10,11,12)
+         ========================================================= -->
+    <section id="cashierTab" class="tab-content">
+      <!-- Flow 9: Opening Change Fund -->
+      <div class="card mb-1">
+        <div class="flex-between">
+          <div>
+            <h3>Opening Change Fund & Cash Drawer</h3>
+            <p class="subtitle">Record initial coins & small bills to prevent change shortages during break times.</p>
+          </div>
+          <div class="drawer-stats">
+            <span>Opening Fund: <strong>₱<span id="displayOpeningFund">0.00</span></strong></span>
+            <span>Available Change Drawer: <strong class="text-green">₱<span id="displayDrawerBalance">0.00</span></strong></span>
+          </div>
         </div>
-      </section>
-    </div>
-  </main>
+        <div class="inline-form">
+          <input type="number" id="openingFundInput" placeholder="Enter Opening Change Fund (₱)" min="0" step="10">
+          <button onclick="setOpeningFund()">Set / Update Fund</button>
+        </div>
+      </div>
 
-  <!-- TAB 3: INVENTORY & END-OF-DAY REPORT -->
-  <main id="inventoryTab" class="tab-content">
-    <div id="lowStockAlerts"></div>
-    <div class="grid-2">
-      <section class="card">
-        <h3>Daily Stock Monitoring</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Price</th>
-              <th>Start Stock</th>
-              <th>Remaining</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="inventoryTableBody"></tbody>
-        </table>
-      </section>
+      <div class="grid-2">
+        <!-- Flow 11: Order Bill Details -->
+        <div class="card">
+          <h3>Pending Order Slips (Unpaid)</h3>
+          <div id="pendingOrdersList"></div>
+        </div>
 
-      <section class="card">
-        <h3>End-of-Day Sales Report</h3>
-        <p><strong>Total Completed Orders:</strong> <span id="eodOrders">0</span></p>
-        <p><strong>Total Items Sold:</strong> <span id="eodItems">0</span></p>
-        <p class="total-row">Total Cash Collected: ₱<span id="eodCash">0.00</span></p>
-        <button onclick="window.print()">Print End-of-Day Report</button>
-      </section>
-    </div>
+        <!-- Flows 2, 4, 10, 12: Payment, Change Calculation & Official Receipt -->
+        <div class="card">
+          <h3>Cashier Checkout & Official Receipt</h3>
+          <div id="selectedCheckoutDetails">
+            <p class="muted">Select a pending order slip on the left to view bill details.</p>
+          </div>
+
+          <div id="paymentControls" style="display:none;">
+            <p class="total-row">Total Bill Due: ₱<span id="checkoutTotal">0.00</span></p>
+            <label for="cashReceived">Cash Payment Tendered (₱)</label>
+            <input type="number" id="cashReceived" oninput="calculateChange()" placeholder="0.00">
+            <p class="change-row">Change Calculation: ₱<span id="changeAmount">0.00</span></p>
+            <p id="drawerWarning" class="warn-text"></p>
+            <button class="btn-full" onclick="completePayment()">Confirm Payment & Issue Official Receipt</button>
+          </div>
+
+          <!-- Official Receipt Box (Flow 4) -->
+          <div id="officialReceiptBox" class="receipt-box" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ROLE 3: CANTEEN MANAGER (Flows 13, 14, 16, 17)
+         ========================================================= -->
+    <section id="managerTab" class="tab-content">
+      <div class="grid-2">
+        <!-- Flow 13: Menu & Price Update -->
+        <div class="card">
+          <h3>Menu & Price Update</h3>
+          <p class="subtitle">Add a new food/beverage item or update beginning stock.</p>
+          <label for="newItemName">Food / Beverage Name</label>
+          <input type="text" id="newItemName" placeholder="e.g., Beef Tapa w/ Rice">
+
+          <div class="grid-2-tight">
+            <div>
+              <label for="newItemPrice">Selling Price (₱)</label>
+              <input type="number" id="newItemPrice" placeholder="70" min="1">
+            </div>
+            <div>
+              <label for="newItemStock">Beginning Stock</label>
+              <input type="number" id="newItemStock" placeholder="25" min="0">
+            </div>
+          </div>
+          <button onclick="addNewMenuItem()">Add Item to Menu</button>
+        </div>
+
+        <!-- Flow 16: Daily Sales & Inventory Report -->
+        <div class="card">
+          <h3>Daily Sales & Inventory Report</h3>
+          <p class="subtitle">Automated end-of-day summary for UB Canteen operations.</p>
+          <div class="report-summary">
+            <p><strong>Completed Transactions:</strong> <span id="eodOrders">0</span></p>
+            <p><strong>Total Items Sold:</strong> <span id="eodItems">0</span></p>
+            <p><strong>Opening Change Fund:</strong> ₱<span id="eodOpeningFund">0.00</span></p>
+            <p class="total-row">Total Sales Collected: ₱<span id="eodCash">0.00</span></p>
+          </div>
+          <div class="btn-group no-print">
+            <button onclick="window.print()">Print Daily Report</button>
+            <button class="btn-danger" onclick="resetNewDay()">Start New Day (Reset Sales)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flow 14: Beginning Stock Entry & Live Stock Table -->
+      <div class="card mt-1">
+        <h3>Beginning Stock Entry & Price Management</h3>
+        <p class="subtitle">Edit prices or beginning stock directly below and click Save Changes.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Price (₱)</th>
+                <th>Beginning Stock</th>
+                <th>Remaining Stock</th>
+                <th>Status</th>
+                <th class="no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script src="app.js"></script>

@@ -8,20 +8,22 @@
 </head>
 <body class="centered-body">
   <div class="card login-card">
+    <div class="ub-badge">UNIVERSITY OF BATANGAS</div>
     <h2>UB Canteen POS</h2>
-    <p class="subtitle">University of Batangas Canteen System</p>
-    
-    <label for="roleSelect">Select Role</label>
+    <p class="subtitle">Automated Point of Sale & Inventory Monitoring System</p>
+
+    <label for="roleSelect">Select Staff Role</label>
     <select id="roleSelect">
-      <option value="counter">Counter Staff</option>
-      <option value="cashier">Cashier</option>
-      <option value="manager">Manager</option>
+      <option value="counter">Canteen Staff (Counter & Kitchen)</option>
+      <option value="cashier">Canteen Staff (Cashier)</option>
+      <option value="manager">Canteen Manager</option>
     </select>
 
     <label for="pinInput">Staff PIN (Demo: 1234)</label>
     <input type="password" id="pinInput" placeholder="Enter PIN" value="1234">
 
-    <button onclick="login()">Sign In</button>
+    <button class="btn-full" onclick="login()">Sign In to Shift</button>
+    <p class="footer-note">Operating Hours: 6:30 AM – 3:00 PM | Group 9 SAD</p>
   </div>
 
   <script src="app.js"></script>
